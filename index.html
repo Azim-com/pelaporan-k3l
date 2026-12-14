@@ -1,0 +1,1613 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistem Pelaporan Prosedur Kesehatan di Ruang Operasi • K3L</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .tab-btn.active {
+      background-color: #0d9488;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(13, 148, 136, 0.25);
+    }
+    .step-pill.active {
+      border-color: #0d9488;
+      background-color: #f0fdfa;
+      color: #0f766e;
+    }
+    .matrix-cell {
+      transition: all 0.2s ease;
+    }
+    .matrix-cell.selected {
+      ring: 4px;
+      box-shadow: 0 0 0 3px #0f172a;
+      transform: scale(1.02);
+      z-index: 10;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP HEADER & NAVIGATION -->
+  <header class="bg-[#0f292e] text-white shadow-lg sticky top-0 z-40 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="flex items-start sm:items-center gap-3.5">
+          <div class="w-11 h-11 rounded-xl bg-teal-500/20 border border-teal-400/30 flex items-center justify-center text-teal-300 flex-shrink-0">
+            <i class="fa-solid fa-heart-pulse text-xl"></i>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-bold tracking-wider uppercase text-teal-300 bg-teal-950/80 px-2.5 py-0.5 rounded-md border border-teal-700/50">
+                K3L • JOBSHEET 13 • POLITEKNIK NEGERI MALANG
+              </span>
+              <span class="text-xs text-slate-300 hidden sm:inline">• Kamar Operasi (OK)</span>
+            </div>
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white mt-1">
+              Sistem Pelaporan Prosedur Kesehatan di Ruang Operasi
+            </h1>
+          </div>
+        </div>
+
+        <!-- Quick Action & Reset -->
+        <div class="flex items-center gap-2 self-start lg:self-auto">
+          <button onclick="switchTab('checklist')" class="px-3.5 py-2 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-xs sm:text-sm font-semibold transition flex items-center gap-2 shadow-sm">
+            <i class="fa-solid fa-plus"></i> Input Prosedur Baru
+          </button>
+          <button onclick="resetDemoData()" title="Reset ke data contoh awal" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium border border-slate-700 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-rotate-right"></i> <span class="hidden sm:inline">Reset Demo</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex overflow-x-auto gap-2 mt-4 pb-1 no-scrollbar">
+        <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-btn active px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-2 text-slate-300 hover:text-white hover:bg-white/10">
+          <i class="fa-solid fa-chart-line"></i> 1. Dashboard & Monitoring K3
+        </button>
+        <button onclick="switchTab('checklist')" id="tab-checklist" class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-2 text-slate-300 hover:text-white hover:bg-white/10">
+          <i class="fa-solid fa-clipboard-check"></i> 2. Alur Pelaporan & Checklist (3 Tahap)
+        </button>
+        <button onclick="switchTab('risiko')" id="tab-risiko" class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-2 text-slate-300 hover:text-white hover:bg-white/10">
+          <i class="fa-solid fa-triangle-exclamation"></i> 3. Pelaporan Insiden & Matriks K × S
+        </button>
+        <button onclick="switchTab('panduan')" id="tab-panduan" class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-2 text-slate-300 hover:text-white hover:bg-white/10">
+          <i class="fa-solid fa-shield-halved"></i> 4. Hierarki Pengendalian & Studi Kasus
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- NOTIFICATION TOAST / BANNER -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-md w-full px-4 pointer-events-none"></div>
+
+  <!-- MAIN CONTENT AREA -->
+  <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: DASHBOARD & MONITORING K3 (OVERVIEW)                           -->
+    <!-- ===================================================================== -->
+    <section id="view-dashboard" class="space-y-6">
+      <!-- Top Context & Scope Banner (Slide 2) -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-teal-700">Fokus Skenario</span>
+            <h3 class="text-sm font-bold text-slate-900 mt-1">Pelaporan Prosedur di Ruang Operasi</h3>
+            <p class="text-xs text-slate-600 mt-1 leading-relaxed">Pencatatan keselamatan pasien sejak persiapan hingga pemindahan ke ruang pemulihan.</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-teal-700">Aktivitas Pelaporan</span>
+            <h3 class="text-sm font-bold text-slate-900 mt-1">Verifikasi & Dokumentasi</h3>
+            <p class="text-xs text-slate-600 mt-1 leading-relaxed">Verifikasi identitas, checklist operasi, catatan tindakan, hitung instrumen, dan serah terima.</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-teal-700">Pihak yang Terlibat</span>
+            <h3 class="text-sm font-bold text-slate-900 mt-1">Kolaborasi Tim Kamar Operasi</h3>
+            <p class="text-xs text-slate-600 mt-1 leading-relaxed">Dokter bedah, dokter anestesi, perawat instrumen, perawat sirkuler, dan petugas terkait.</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-amber-800 flex items-center gap-1.5">
+              <i class="fa-solid fa-circle-info"></i> Batas Pembahasan
+            </span>
+            <h3 class="text-sm font-bold text-slate-900 mt-1">Kepatuhan SOP Fasilitas</h3>
+            <p class="text-xs text-slate-700 mt-1 leading-relaxed">Materi edukasi; pelaksanaan nyata mengikuti SOP fasilitas kesehatan dan kewenangan tenaga medis.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI Summary Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="kpi-cards">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Main Analytics Grid: 5 Aspek Evaluasi & Benchmark Audit WHO -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Left 7 Cols: 5 Aspek Evaluasi Keberhasilan Sistem Pelaporan (Slide 11) -->
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-4">
+              <div>
+                <h2 class="text-lg font-extrabold text-slate-900">Checklist Evaluasi Keberhasilan Sistem Pelaporan</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Pemantauan 5 indikator utama keselamatan pasien di ruang operasi</p>
+              </div>
+              <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 border border-teal-200">
+                Real-time Monitor
+              </span>
+            </div>
+
+            <div class="space-y-4" id="evaluation-indicators-list">
+              <!-- Populated dynamically by JS -->
+            </div>
+          </div>
+
+          <div class="mt-6 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+            <span><i class="fa-solid fa-check-circle text-teal-600 mr-1"></i> Dihitung otomatis dari log prosedur & laporan insiden aktif</span>
+            <button onclick="switchTab('checklist')" class="text-teal-700 font-semibold hover:underline">Kelola Checklist →</button>
+          </div>
+        </div>
+
+        <!-- Right 5 Cols: Benchmark Hasil Audit Checklist (Slide 12) + Siklus 3 Tahap -->
+        <div class="lg:col-span-5 flex flex-col gap-6">
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+            <div class="flex items-start justify-between gap-2 mb-2">
+              <h2 class="text-lg font-extrabold text-slate-900">Contoh Hasil Audit Checklist Keselamatan Operasi</h2>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600">Studi Audit</span>
+            </div>
+            <p class="text-xs text-slate-500 mb-5 leading-relaxed">
+              Data dari satu studi audit rumah sakit (Ambulkar et al., 2018); angka ini menggambarkan lokasi penelitian, bukan standar universal.
+            </p>
+
+            <div class="space-y-4">
+              <!-- Sign In 100% -->
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                <div class="flex justify-between items-baseline mb-1.5">
+                  <span class="text-sm font-bold text-slate-800">Checklist Sign In terlaksana</span>
+                  <div class="text-right">
+                    <span class="text-lg font-extrabold text-teal-600">100%</span>
+                    <span id="live-signin-rate" class="text-[11px] text-slate-500 block">Simulasi: 100%</span>
+                  </div>
+                </div>
+                <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                  <div class="h-full bg-teal-600 rounded-full" style="width: 100%"></div>
+                </div>
+              </div>
+
+              <!-- Time Out 78% -->
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                <div class="flex justify-between items-baseline mb-1.5">
+                  <span class="text-sm font-bold text-slate-800">Checklist Time Out terlaksana</span>
+                  <div class="text-right">
+                    <span class="text-lg font-extrabold text-amber-600">78%</span>
+                    <span id="live-timeout-rate" class="text-[11px] text-slate-500 block">Simulasi: 100%</span>
+                  </div>
+                </div>
+                <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                  <div class="h-full bg-amber-500 rounded-full" style="width: 78%"></div>
+                </div>
+              </div>
+
+              <!-- Sign Out 76,5% -->
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                <div class="flex justify-between items-baseline mb-1.5">
+                  <span class="text-sm font-bold text-slate-800">Checklist Sign Out terlaksana</span>
+                  <div class="text-right">
+                    <span class="text-lg font-extrabold text-amber-600">76,5%</span>
+                    <span id="live-signout-rate" class="text-[11px] text-slate-500 block">Simulasi: 100%</span>
+                  </div>
+                </div>
+                <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                  <div class="h-full bg-amber-500 rounded-full" style="width: 76.5%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Siklus Sistem Pelaporan Ringkas (Slide 8) -->
+          <div class="bg-[#0f292e] text-white rounded-2xl p-5 shadow-sm">
+            <h3 class="text-sm font-bold text-teal-300 uppercase tracking-wider mb-3">Siklus Sistem Pelaporan Prosedur Operasi</h3>
+            <div class="space-y-3">
+              <div class="flex items-start gap-3">
+                <span class="w-6 h-6 rounded-full bg-teal-500 text-slate-950 font-extrabold text-xs flex items-center justify-center flex-shrink-0 mt-0.5">1</span>
+                <div>
+                  <p class="text-sm font-bold">Persiapan & Sign In</p>
+                  <p class="text-xs text-slate-300">Identitas, lokasi/jenis tindakan, persetujuan, alergi, kesiapan anestesi.</p>
+                </div>
+              </div>
+              <div class="flex items-start gap-3">
+                <span class="w-6 h-6 rounded-full bg-teal-400 text-slate-950 font-extrabold text-xs flex items-center justify-center flex-shrink-0 mt-0.5">2</span>
+                <div>
+                  <p class="text-sm font-bold">Time Out & Pencatatan</p>
+                  <p class="text-xs text-slate-300">Konfirmasi lisan tim sebelum insisi (pasien, lokasi, prosedur, peran, hal kritis).</p>
+                </div>
+              </div>
+              <div class="flex items-start gap-3">
+                <span class="w-6 h-6 rounded-full bg-amber-500 text-slate-950 font-extrabold text-xs flex items-center justify-center flex-shrink-0 mt-0.5">3</span>
+                <div>
+                  <p class="text-sm font-bold">Sign Out & Serah Terima</p>
+                  <p class="text-xs text-slate-300">Tindakan akhir, hasil hitung instrumen/kasa, label spesimen, rencana pemulihan.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Refleksi: Kebiasaan Pelaporan yang Aman (Slide 10) -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">Refleksi: Kebiasaan Pelaporan yang Aman</h2>
+            <p class="text-xs text-slate-500">Budaya keselamatan pasien bagi seluruh personel kamar operasi</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="p-4 rounded-xl bg-teal-50/60 border border-teal-100">
+            <div class="w-9 h-9 rounded-lg bg-teal-600 text-white flex items-center justify-center mb-3">
+              <i class="fa-solid fa-clipboard-check"></i>
+            </div>
+            <h3 class="text-sm font-bold text-slate-900">Verifikasi Sebelum Tindakan</h3>
+            <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">Biasakan mencocokkan identitas, lokasi, prosedur, dan persetujuan pasien.</p>
+          </div>
+          <div class="p-4 rounded-xl bg-teal-50/60 border border-teal-100">
+            <div class="w-9 h-9 rounded-lg bg-teal-600 text-white flex items-center justify-center mb-3">
+              <i class="fa-solid fa-file-signature"></i>
+            </div>
+            <h3 class="text-sm font-bold text-slate-900">Catat Secara Akurat</h3>
+            <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">Dokumentasikan tindakan dan informasi penting dengan jelas, tepat waktu, dan sesuai kewenangan.</p>
+          </div>
+          <div class="p-4 rounded-xl bg-amber-50/70 border border-amber-200/80">
+            <div class="w-9 h-9 rounded-lg bg-amber-600 text-white flex items-center justify-center mb-3">
+              <i class="fa-solid fa-comments"></i>
+            </div>
+            <h3 class="text-sm font-bold text-slate-900">Komunikasi Terbuka</h3>
+            <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">Gunakan konfirmasi ulang (read-back) dan sampaikan perubahan kondisi atau kendala kepada tim.</p>
+          </div>
+          <div class="p-4 rounded-xl bg-amber-50/70 border border-amber-200/80">
+            <div class="w-9 h-9 rounded-lg bg-amber-600 text-white flex items-center justify-center mb-3">
+              <i class="fa-solid fa-hand"></i>
+            </div>
+            <h3 class="text-sm font-bold text-slate-900">Laporkan Insiden</h3>
+            <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">Laporkan kejadian dan nyaris cedera melalui mekanisme resmi tanpa menyalahkan atau menyembunyikan fakta.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 2: ALUR PELAPORAN & SURGICAL SAFETY CHECKLIST (3 TAHAP)           -->
+    <!-- ===================================================================== -->
+    <section id="view-checklist" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Form Input & 3-Stage Interactive Checklist (8 Cols) -->
+        <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-200">
+            <div>
+              <span class="text-xs font-bold text-teal-700 uppercase tracking-wider">Formulir Pelaporan Prosedur</span>
+              <h2 class="text-xl font-extrabold text-slate-900">Surgical Safety Checklist (3 Tahap)</h2>
+            </div>
+            <span id="form-status-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-teal-50 text-teal-700 border border-teal-200 self-start sm:self-auto">
+              Prosedur Baru
+            </span>
+          </div>
+
+          <!-- Data Pasien & Tim Operasi -->
+          <div class="mt-5">
+            <h3 class="text-sm font-bold text-slate-800 mb-3 flex items-center gap-2">
+              <i class="fa-solid fa-user-doctor text-teal-600"></i> Identitas Pasien & Tim Operasi Bertugas
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">No. Rekam Medis / ID Gelang Pasien *</label>
+                <input type="text" id="proc-id" placeholder="Contoh: RM-2026-0891" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap Pasien *</label>
+                <input type="text" id="proc-nama" placeholder="Contoh: Tn. Ahmad Santoso (45 Th)" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Lokasi & Jenis Tindakan Operasi *</label>
+                <input type="text" id="proc-tindakan" placeholder="Contoh: Apendektomi Laparoskopi (Kuadran Kanan Bawah)" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Dokter Bedah</label>
+                <input type="text" id="proc-bedah" value="dr. Hendra Wijaya, Sp.B" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Dokter Anestesi</label>
+                <input type="text" id="proc-anestesi" value="dr. Ratna Sari, Sp.An" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Perawat Instrumen</label>
+                <input type="text" id="proc-instrumen" value="Ns. Budi Pratama, S.Kep" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Perawat Sirkuler (Koordinator Checklist)</label>
+                <input type="text" id="proc-sirkuler" value="Ns. Siti Aminah, S.Kep" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+              </div>
+            </div>
+          </div>
+
+          <!-- Step Selector Pills -->
+          <div class="grid grid-cols-3 gap-2.5 mt-6">
+            <button type="button" onclick="setChecklistStage(1)" id="stage-btn-1" class="step-pill active p-3 rounded-xl border-2 border-slate-200 text-left transition">
+              <span class="text-[11px] font-bold uppercase block">Tahap 1 • Sign In</span>
+              <span class="text-xs sm:text-sm font-extrabold">Sebelum Operasi</span>
+            </button>
+            <button type="button" onclick="setChecklistStage(2)" id="stage-btn-2" class="step-pill p-3 rounded-xl border-2 border-slate-200 text-left transition">
+              <span class="text-[11px] font-bold uppercase block">Tahap 2 • Time Out</span>
+              <span class="text-xs sm:text-sm font-extrabold">Sebelum Insisi</span>
+            </button>
+            <button type="button" onclick="setChecklistStage(3)" id="stage-btn-3" class="step-pill p-3 rounded-xl border-2 border-slate-200 text-left transition">
+              <span class="text-[11px] font-bold uppercase block">Tahap 3 • Sign Out</span>
+              <span class="text-xs sm:text-sm font-extrabold">Akhir & Serah Terima</span>
+            </button>
+          </div>
+
+          <!-- STAGE 1: SIGN IN (SEBELUM OPERASI) -->
+          <div id="stage-panel-1" class="mt-5 p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 class="text-base font-extrabold text-slate-900">1. Persiapan & Sign In (Sebelum Operasi)</h4>
+                <p class="text-xs text-slate-600">Penanggung Jawab: <strong>Perawat sirkuler & tim anestesi</strong></p>
+              </div>
+              <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-teal-100 text-teal-800">Titik Kritis 1</span>
+            </div>
+
+            <!-- Verifikasi Identitas Khusus (Simulasi Q1 Studi Kasus) -->
+            <div class="p-4 rounded-xl bg-white border border-slate-200">
+              <label class="block text-xs font-bold text-slate-800 mb-2">Status Pencocokan Identitas (Gelang Pasien vs Dokumen Rekam Medis):</label>
+              <div class="flex flex-wrap gap-3">
+                <label class="flex items-center gap-2 text-sm cursor-pointer">
+                  <input type="radio" name="id-match" value="sesuai" checked onchange="toggleIdentityAlert()" class="text-teal-600 focus:ring-teal-500">
+                  <span class="font-medium text-slate-800">Cocok / Sesuai</span>
+                </label>
+                <label class="flex items-center gap-2 text-sm cursor-pointer">
+                  <input type="radio" name="id-match" value="tidak_sesuai" onchange="toggleIdentityAlert()" class="text-red-600 focus:ring-red-500">
+                  <span class="font-semibold text-red-700">Tidak Cocok (Ditemukan Perbedaan Data)</span>
+                </label>
+              </div>
+
+              <!-- Alert Q1 Studi Kasus -->
+              <div id="identity-mismatch-alert" class="hidden mt-3 p-3.5 rounded-xl bg-red-50 border border-red-300 text-red-900">
+                <div class="flex items-start gap-2.5">
+                  <i class="fa-solid fa-octagon-exclamation text-red-600 text-lg mt-0.5"></i>
+                  <div class="text-xs space-y-1.5 w-full">
+                    <p class="font-extrabold text-sm text-red-800">PERINGATAN K3 (Q1): IDENTITAS PASIEN TIDAK SESUAI!</p>
+                    <p><strong>Tindakan Wajib:</strong> Hentikan proses yang belum dimulai, cocokkan identitas menggunakan prosedur fasilitas, klarifikasi kepada petugas berwenang, lalu dokumentasikan penyelesaiannya di bawah ini.</p>
+                    <input type="text" id="id-resolution-note" placeholder="Catat tindakan klarifikasi & verifikasi ulang identitas sebelum melanjutkan..." class="w-full mt-1 px-3 py-2 rounded-lg border border-red-300 bg-white text-slate-800 text-xs focus:outline-none focus:ring-2 focus:ring-red-500">
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="space-y-2.5 bg-white p-4 rounded-xl border border-slate-200">
+              <label class="flex items-start gap-3 cursor-pointer">
+                <input type="checkbox" id="chk-si-1" checked class="mt-1 rounded text-teal-600 focus:ring-teal-500">
+                <span class="text-sm text-slate-800"><strong>Identitas, lokasi, dan jenis tindakan</strong> telah dikonfirmasi pasien & dokumen.</span>
+              </label>
+              <label class="flex items-start gap-3 cursor-pointer">
+                <input type="checkbox" id="chk-si-2" checked class="mt-1 rounded text-teal-600 focus:ring-teal-500">
+                <span class="text-sm text-slate-800"><strong>Formulir persetujuan (Informed Consent)</strong> terisi lengkap & ditandatangani.</span>
+              </label>
+              <label class="flex items-start gap-3 cursor-pointer">
+                <input type="checkbox" id="chk-si-3" checked class="mt-1 rounded text-teal-600 focus:ring-teal-500">
+                <span class="text-sm text-slate-800"><strong>Riwayat alergi pasien</strong> telah diperiksa dan dicatat pada kolom formulir.</span>
+              </label>
+              <label class="flex items-start gap-3 cursor-pointer">
+                <input type="checkbox" id="chk-si-4" checked class="mt-1 rounded text-teal-600 focus:ring-teal-500">
+                <span class="text-sm text-slate-800"><strong>Kesiapan mesin anestesi, obat, & oksimetri</strong> telah diverifikasi tim anestesi.</span>
+              </label>
+            </div>
+
+            <div class="flex justify-end">
+              <button type="button" onclick="setChecklistStage(2)" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold transition">
+                Lanjut ke Tahap 2: Time Out →
+              </button>
+            </div>
+          </div>
+
+          <!-- STAGE 2: TIME OUT (SEBELUM INSISI) -->
+          <div id="stage-panel-2" class="hidden mt-5 p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 class="text-base font-extrabold text-slate-900">2. Time Out & Pencatatan (Sebelum Insisi)</h4>
+                <p class="text-xs text-slate-600">Penanggung Jawab: <strong>Seluruh tim operasi</strong> (Konfirmasi lisan aktif bersama)</p>
+              </div>
+              <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-teal-100 text-teal-800">Titik Kritis 2</span>
+            </div>
+
+            <div class="p-3 rounded-xl bg-teal-50 border border-teal-200 text-xs text-teal-900">
+              <i class="fa-solid fa-bullhorn mr-1.5 text-teal-700"></i>
+              <strong>Prinsip WHO (Q2):</strong> Checklist harus dikonfirmasi bersama secara lisan; pengisian formulir saja tanpa komunikasi aktif tidak cukup.
+            </div>
+
+            <div class="space-y-2.5 bg-white p-4 rounded-xl border border-slate-200">
+              <label class="flex items-start gap-3 cursor-pointer">
+                <input type="checkbox" id="chk-to-1" checked class="mt-1 rounded text-teal-600 focus:ring-teal-500">
+                <span class="text-sm text-slate-800"><strong>Konfirmasi lisan bersama:</strong> Identitas pasien, lokasi sayatan, dan prosedur operasi.</span>
+              </label>
+              <label class="flex items-start gap-3 cursor-pointer">
+                <input type="checkbox" id="chk-to-2" checked class="mt-1 rounded text-teal-600 focus:ring-teal-500">
+                <span class="text-sm text-slate-800"><strong>Perkenalan & peran anggota tim</strong> bedah, anestesi, dan perawat telah disebutkan.</span>
+              </label>
+              <label class="flex items-start gap-3 cursor-pointer">
+                <input type="checkbox" id="chk-to-3" checked class="mt-1 rounded text-teal-600 focus:ring-teal-500">
+                <span class="text-sm text-slate-800"><strong>Antibiotik profilaksis</strong> telah diberikan dalam 60 menit terakhir (atau tidak diperlukan).</span>
+              </label>
+              <label class="flex items-start gap-3 cursor-pointer">
+                <input type="checkbox" id="chk-to-4" checked class="mt-1 rounded text-teal-600 focus:ring-teal-500">
+                <span class="text-sm text-slate-800"><strong>Hasil pencitraan / radiologi penting</strong> telah terpasang dan diverifikasi.</span>
+              </label>
+              <label class="flex items-start gap-3 cursor-pointer">
+                <input type="checkbox" id="chk-to-5" checked class="mt-1 rounded text-teal-600 focus:ring-teal-500">
+                <span class="text-sm text-slate-800"><strong>Antisipasi kejadian kritis</strong> (estimasi durasi, risiko perdarahan, sterilitas alat) dikomunikasikan.</span>
+              </label>
+            </div>
+
+            <!-- Stop the Line Trigger -->
+            <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="text-xs text-amber-900">
+                <p class="font-bold">Ditemukan ketidaksesuaian saat Time Out?</p>
+                <p>Hentikan proses segera dan lakukan eskalasi sesuai SOP fasilitas.</p>
+              </div>
+              <button type="button" onclick="triggerStopTheLine()" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold whitespace-nowrap shadow-sm transition">
+                <i class="fa-solid fa-hand mr-1"></i> Hentikan Proses (Stop & Eskalasi)
+              </button>
+            </div>
+
+            <div class="flex justify-between">
+              <button type="button" onclick="setChecklistStage(1)" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-sm font-semibold transition">
+                ← Kembali
+              </button>
+              <button type="button" onclick="setChecklistStage(3)" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold transition">
+                Lanjut ke Tahap 3: Sign Out →
+              </button>
+            </div>
+          </div>
+
+          <!-- STAGE 3: SIGN OUT & SERAH TERIMA (AKHIR OPERASI) -->
+          <div id="stage-panel-3" class="hidden mt-5 p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 class="text-base font-extrabold text-slate-900">3. Sign Out & Serah Terima (Akhir Operasi)</h4>
+                <p class="text-xs text-slate-600">Penanggung Jawab: <strong>Perawat dan dokter terkait → Tim pemulihan</strong></p>
+              </div>
+              <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800">Titik Kritis 3 & 4</span>
+            </div>
+
+            <!-- Hitung Instrumen, Kasa, Jarum (Simulasi Q3 Studi Kasus) -->
+            <div class="p-4 rounded-xl bg-white border border-slate-200 space-y-3">
+              <h5 class="text-xs font-bold uppercase tracking-wider text-slate-700">Verifikasi Hitung Instrumen, Kasa, & Jarum (Sebelum Penutupan Luka)</h5>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Hitung Instrumen</label>
+                  <select id="count-instrumen" onchange="checkInstrumentCount()" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold">
+                    <option value="sesuai">Sesuai (Awal = Akhir)</option>
+                    <option value="tidak_sesuai">Tidak Sesuai (Selisih)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Hitung Kasa</label>
+                  <select id="count-kasa" onchange="checkInstrumentCount()" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold">
+                    <option value="sesuai">Sesuai (Awal = Akhir)</option>
+                    <option value="tidak_sesuai">Tidak Sesuai (Selisih)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Hitung Jarum</label>
+                  <select id="count-jarum" onchange="checkInstrumentCount()" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold">
+                    <option value="sesuai">Sesuai (Awal = Akhir)</option>
+                    <option value="tidak_sesuai">Tidak Sesuai (Selisih)</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Peringatan Q3 Studi Kasus -->
+              <div id="count-mismatch-alert" class="hidden p-3.5 rounded-xl bg-red-50 border border-red-300 text-red-900 text-xs space-y-1.5">
+                <p class="font-extrabold text-sm text-red-800">PERINGATAN K3 (Q3): HITUNG INSTRUMEN / KASA / JARUM TIDAK SESUAI!</p>
+                <p><strong>Prosedur Wajib:</strong> Sampaikan segera kepada tim, lakukan pemeriksaan ulang dan eskalasi sesuai SOP. <strong>Jangan menyatakan hitung lengkap sebelum masalah diselesaikan</strong>, serta catat tindak lanjut di bawah ini:</p>
+                <input type="text" id="count-resolution-note" placeholder="Catat hasil pencarian / X-ray / penyelesaian selisih hitung..." class="w-full mt-1 px-3 py-2 rounded-lg border border-red-300 bg-white text-slate-800 text-xs">
+              </div>
+            </div>
+
+            <!-- Checklist Akhir Operasi & Serah Terima -->
+            <div class="space-y-2.5 bg-white p-4 rounded-xl border border-slate-200">
+              <label class="flex items-start gap-3 cursor-pointer">
+                <input type="checkbox" id="chk-so-1" checked class="mt-1 rounded text-teal-600 focus:ring-teal-500">
+                <span class="text-sm text-slate-800"><strong>Nama tindakan akhir</strong> yang dilakukan telah dicatat secara akurat sesuai kewenangan.</span>
+              </label>
+              <label class="flex items-start gap-3 cursor-pointer">
+                <input type="checkbox" id="chk-so-2" checked class="mt-1 rounded text-teal-600 focus:ring-teal-500">
+                <span class="text-sm text-slate-800"><strong>Pelabelan spesimen</strong> (identitas pasien & asal jaringan) telah dibacakan ulang (read-back).</span>
+              </label>
+              <label class="flex items-start gap-3 cursor-pointer">
+                <input type="checkbox" id="chk-so-3" checked class="mt-1 rounded text-teal-600 focus:ring-teal-500">
+                <span class="text-sm text-slate-800"><strong>Kendala alat medis</strong> selama operasi (bila ada) telah dicatat untuk ditindaklanjuti.</span>
+              </label>
+              <label class="flex items-start gap-3 cursor-pointer">
+                <input type="checkbox" id="chk-so-4" checked class="mt-1 rounded text-teal-600 focus:ring-teal-500">
+                <span class="text-sm text-slate-800"><strong>Serah terima ke tim pemulihan:</strong> Kondisi pasien, obat/cairan, alat terpasang, risiko & rencana pemulihan telah dikonfirmasi penerima.</span>
+              </label>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan Serah Terima & Rencana Pemulihan (Handover ke Ruang Pemulihan)</label>
+              <textarea id="proc-handover" rows="2" placeholder="Contoh: Hemodinamik stabil, terpasang infus RL 20 tpm, analgetik sesuai instruksi Sp.An, pantau tanda vital tiap 15 menit..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500"></textarea>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+              <button type="button" onclick="setChecklistStage(2)" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-sm font-semibold transition">
+                ← Kembali
+              </button>
+              <button type="button" onclick="submitProcedureReport()" class="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold shadow-md transition flex items-center gap-2">
+                <i class="fa-solid fa-floppy-disk"></i> Simpan & Selesaikan Pelaporan Prosedur
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right 4 Cols: Riwayat Log Pelaporan Prosedur -->
+        <div class="lg:col-span-4 space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="text-base font-extrabold text-slate-900">Log Pelaporan Operasi</h3>
+                <p class="text-xs text-slate-500">Rekam jejak verifikasi 3 tahap</p>
+              </div>
+              <button onclick="window.print()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+                <i class="fa-solid fa-print mr-1"></i> Cetak
+              </button>
+            </div>
+            <div id="procedure-log-list" class="space-y-3 max-h-[620px] overflow-y-auto pr-1">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 3: PELAPORAN INSIDEN & PENILAIAN RISIKO (MATRIKS K × S)            -->
+    <!-- ===================================================================== -->
+    <section id="view-risiko" class="hidden space-y-6">
+      
+      <!-- Perbandingan Unsafe Condition vs Unsafe Action (Slide 4) -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center gap-2.5 mb-2">
+            <div class="w-9 h-9 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center">
+              <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+            </div>
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">Unsafe Condition (Kondisi Sistem)</h3>
+              <p class="text-xs text-slate-500">Keadaan sistem, dokumen, atau lingkungan yang mengganggu keselamatan pasien</p>
+            </div>
+          </div>
+          <ul class="text-xs text-slate-700 space-y-1.5 mt-3 pl-4 list-disc">
+            <li><strong>Identitas tidak cocok:</strong> gelang pasien berbeda dengan dokumen.</li>
+            <li><strong>Formulir tidak lengkap:</strong> kolom alergi atau persetujuan kosong.</li>
+            <li><strong>Komunikasi terputus:</strong> informasi penting tidak sampai ke tim.</li>
+            <li><strong>Dokumen sulit diakses:</strong> catatan operasi tidak tersedia saat serah terima.</li>
+          </ul>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center gap-2.5 mb-2">
+            <div class="w-9 h-9 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+              <i class="fa-solid fa-user-xmark text-lg"></i>
+            </div>
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">Unsafe Action (Perilaku Personel)</h3>
+              <p class="text-xs text-slate-500">Tindakan personel yang tidak mengikuti prosedur pelaporan dan verifikasi</p>
+            </div>
+          </div>
+          <ul class="text-xs text-slate-700 space-y-1.5 mt-3 pl-4 list-disc">
+            <li><strong>Melewati checklist:</strong> tahap Sign In/Time Out/Sign Out tidak dilakukan.</li>
+            <li><strong>Tidak melakukan read-back:</strong> instruksi penting tidak dikonfirmasi ulang.</li>
+            <li><strong>Menunda pencatatan:</strong> tindakan dicatat jauh setelah dilakukan.</li>
+            <li><strong>Tidak melaporkan insiden:</strong> kejadian nyaris cedera tidak disampaikan.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Interactive Risk Calculator + 3x3 Risk Matrix (Slide 3) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Left 5 Cols: Form Pelaporan Insiden / Nyaris Cedera -->
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+          <div>
+            <span class="text-xs font-bold text-amber-700 uppercase tracking-wider">Mekanisme Resmi Non-Blaming</span>
+            <h2 class="text-lg font-extrabold text-slate-900">Form Pelaporan Insiden & Near-Miss</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Laporkan temuan tanpa menyalahkan atau menyembunyikan fakta.</p>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Kategori Temuan K3 *</label>
+            <select id="inc-kategori" onchange="updateCategoryOptions()" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+              <option value="Unsafe Condition">Unsafe Condition (Kondisi Sistem / Dokumen)</option>
+              <option value="Unsafe Action">Unsafe Action (Perilaku Personel)</option>
+              <option value="Near-Miss">Kejadian Nyaris Cedera (Near-Miss)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Jenis Temuan Spesifik *</label>
+            <select id="inc-jenis" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+              <!-- Populated dynamically -->
+            </select>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Kemungkinan (K)</label>
+              <select id="inc-k" onchange="updateRiskSelectionFromDropdown()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold">
+                <option value="1">1 • Jarang (Kemungkinan kecil)</option>
+                <option value="2" selected>2 • Kadang (Dapat terjadi)</option>
+                <option value="3">3 • Sering (Berulang dalam proses)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Keparahan (S)</label>
+              <select id="inc-s" onchange="updateRiskSelectionFromDropdown()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold">
+                <option value="1">1 • Ringan (Gangguan kecil)</option>
+                <option value="2" selected>2 • Sedang (Perlu klarifikasi)</option>
+                <option value="3">3 • Berat (Bahayakan pasien)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Dynamic Risk Output Box -->
+          <div id="risk-result-box" class="p-4 rounded-xl border transition-all">
+            <!-- Populated by JS -->
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Kronologi Singkat & Tindak Lanjut Segera *</label>
+            <textarea id="inc-deskripsi" rows="3" placeholder="Jelaskan kronologi kejadian/temuan serta tindakan pengendalian yang telah/akan dilakukan..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500"></textarea>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Pelapor / Petugas Terkait</label>
+            <input type="text" id="inc-pelapor" value="Ns. Siti Aminah, S.Kep (Perawat Sirkuler)" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs">
+          </div>
+
+          <button type="button" onclick="submitIncidentReport()" class="w-full py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-bold shadow-md transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-paper-plane"></i> Kirim Laporan Insiden & Eskalasi
+          </button>
+        </div>
+
+        <!-- Right 7 Cols: Matriks Penilaian Risiko Interaktif 3x3 (Slide 3) -->
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-2">
+              <div>
+                <h2 class="text-lg font-extrabold text-slate-900">Matriks Penilaian Risiko Pelaporan (K × S)</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Klik sel pada matriks di bawah untuk mensimulasikan tingkat risiko & tindakan pengendalian.</p>
+              </div>
+              <span class="text-[11px] font-semibold px-2.5 py-1 rounded-md bg-slate-100 text-slate-600">Skala Pembelajaran 1–3</span>
+            </div>
+
+            <div class="overflow-x-auto mt-4">
+              <table class="w-full border-collapse text-xs sm:text-sm min-w-[540px]">
+                <thead>
+                  <tr>
+                    <th class="bg-[#0f292e] text-white p-3 text-left border border-slate-300 w-1/4">
+                      Kemungkinan (K) \ Keparahan (S)
+                    </th>
+                    <th class="bg-[#134e4a] text-white p-3 text-left border border-slate-300 w-1/4">
+                      1 • Ringan<br><span class="font-normal text-[11px] text-teal-100">Gangguan kecil, tanpa dampak klinis</span>
+                    </th>
+                    <th class="bg-[#134e4a] text-white p-3 text-left border border-slate-300 w-1/4">
+                      2 • Sedang<br><span class="font-normal text-[11px] text-teal-100">Perlu klarifikasi atau tindak lanjut</span>
+                    </th>
+                    <th class="bg-[#134e4a] text-white p-3 text-left border border-slate-300 w-1/4">
+                      3 • Berat<br><span class="font-normal text-[11px] text-teal-100">Berpotensi membahayakan pasien</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <!-- Row K = 3 -->
+                  <tr>
+                    <td class="bg-slate-100 p-3 border border-slate-300 font-bold text-slate-900">
+                      3 • Sering<br><span class="font-normal text-[11px] text-slate-600">Berulang dalam proses</span>
+                    </td>
+                    <td onclick="selectMatrixCell(3, 1)" id="cell-3-1" class="matrix-cell cursor-pointer bg-amber-100 hover:bg-amber-200/80 p-3 border border-slate-300 text-amber-950">
+                      <strong class="block text-sm">3 • SEDANG</strong>
+                      <span class="text-xs">Perlu pengawasan</span>
+                    </td>
+                    <td onclick="selectMatrixCell(3, 2)" id="cell-3-2" class="matrix-cell cursor-pointer bg-red-100 hover:bg-red-200/80 p-3 border border-slate-300 text-red-950">
+                      <strong class="block text-sm">6 • TINGGI</strong>
+                      <span class="text-xs">Verifikasi wajib</span>
+                    </td>
+                    <td onclick="selectMatrixCell(3, 3)" id="cell-3-3" class="matrix-cell cursor-pointer bg-red-200 hover:bg-red-300/80 p-3 border border-slate-300 text-red-950">
+                      <strong class="block text-sm">9 • TINGGI</strong>
+                      <span class="text-xs">Hentikan proses dan eskalasi</span>
+                    </td>
+                  </tr>
+                  <!-- Row K = 2 -->
+                  <tr>
+                    <td class="bg-slate-100 p-3 border border-slate-300 font-bold text-slate-900">
+                      2 • Kadang<br><span class="font-normal text-[11px] text-slate-600">Dapat terjadi</span>
+                    </td>
+                    <td onclick="selectMatrixCell(2, 1)" id="cell-2-1" class="matrix-cell cursor-pointer bg-emerald-100 hover:bg-emerald-200/80 p-3 border border-slate-300 text-emerald-950">
+                      <strong class="block text-sm">2 • RENDAH</strong>
+                      <span class="text-xs">Catat dan pantau</span>
+                    </td>
+                    <td onclick="selectMatrixCell(2, 2)" id="cell-2-2" class="matrix-cell cursor-pointer selected bg-amber-100 hover:bg-amber-200/80 p-3 border border-slate-300 text-amber-950">
+                      <strong class="block text-sm">4 • SEDANG</strong>
+                      <span class="text-xs">Dokumentasi tidak lengkap</span>
+                    </td>
+                    <td onclick="selectMatrixCell(2, 3)" id="cell-2-3" class="matrix-cell cursor-pointer bg-red-100 hover:bg-red-200/80 p-3 border border-slate-300 text-red-950">
+                      <strong class="block text-sm">6 • TINGGI</strong>
+                      <span class="text-xs">Informasi pasien keliru</span>
+                    </td>
+                  </tr>
+                  <!-- Row K = 1 -->
+                  <tr>
+                    <td class="bg-slate-100 p-3 border border-slate-300 font-bold text-slate-900">
+                      1 • Jarang<br><span class="font-normal text-[11px] text-slate-600">Kemungkinan kecil</span>
+                    </td>
+                    <td onclick="selectMatrixCell(1, 1)" id="cell-1-1" class="matrix-cell cursor-pointer bg-emerald-100 hover:bg-emerald-200/80 p-3 border border-slate-300 text-emerald-950">
+                      <strong class="block text-sm">1 • RENDAH</strong>
+                      <span class="text-xs">Risiko minimal</span>
+                    </td>
+                    <td onclick="selectMatrixCell(1, 2)" id="cell-1-2" class="matrix-cell cursor-pointer bg-emerald-100 hover:bg-emerald-200/80 p-3 border border-slate-300 text-emerald-950">
+                      <strong class="block text-sm">2 • RENDAH</strong>
+                      <span class="text-xs">Keterlambatan pencatatan</span>
+                    </td>
+                    <td onclick="selectMatrixCell(1, 3)" id="cell-1-3" class="matrix-cell cursor-pointer bg-amber-100 hover:bg-amber-200/80 p-3 border border-slate-300 text-amber-950">
+                      <strong class="block text-sm">3 • SEDANG</strong>
+                      <span class="text-xs">Serah terima kurang jelas</span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <p class="text-[11px] text-slate-500 mt-4">
+            * Skala ilustrasi pembelajaran: K (Kemungkinan 1–3) × S (Keparahan 1–3) = R (Tingkat Risiko). Bukan instrumen klinis resmi.
+          </p>
+        </div>
+      </div>
+
+      <!-- Log Laporan Insiden & Tindak Lanjut -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-lg font-extrabold text-slate-900">Daftar Log Laporan Insiden & Tindak Lanjut</h3>
+            <p class="text-xs text-slate-500">Pemantauan status penyelesaian (Indikator 5: Target Ditindaklanjuti)</p>
+          </div>
+          <span id="incident-count-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
+            0 Laporan
+          </span>
+        </div>
+        <div id="incident-log-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 4: HIERARKI PENGENDALIAN RISIKO & STUDI KASUS                     -->
+    <!-- ===================================================================== -->
+    <section id="view-panduan" class="hidden space-y-6">
+      
+      <!-- Analisis Hubungan Risiko, Pengendalian & Pelaporan (Slide 7) -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+        <h2 class="text-lg font-extrabold text-slate-900 mb-4">Analisis Hubungan Risiko, Pengendalian & Pelaporan</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+          <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 text-center">
+            <div class="w-12 h-12 rounded-full bg-teal-100 text-teal-700 flex items-center justify-center mx-auto mb-3">
+              <i class="fa-solid fa-magnifying-glass text-xl"></i>
+            </div>
+            <h3 class="text-base font-extrabold text-slate-900">1. Identifikasi Risiko</h3>
+            <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">Pemetaan kondisi sistem tidak aman dan perilaku personel berisiko.</p>
+          </div>
+          <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 text-center">
+            <div class="w-12 h-12 rounded-full bg-teal-100 text-teal-700 flex items-center justify-center mx-auto mb-3">
+              <i class="fa-solid fa-shield-halved text-xl"></i>
+            </div>
+            <h3 class="text-base font-extrabold text-slate-900">2. Pengendalian Sistem</h3>
+            <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">Penerapan hierarki kendali dari eliminasi hingga verifikasi aktif.</p>
+          </div>
+          <div class="p-5 rounded-2xl bg-amber-50 border border-amber-200 text-center">
+            <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center mx-auto mb-3">
+              <i class="fa-solid fa-box-archive text-xl"></i>
+            </div>
+            <h3 class="text-base font-extrabold text-slate-900">3. Pelaporan Terstandar</h3>
+            <p class="text-xs text-slate-700 mt-1.5 leading-relaxed">Dokumentasi titik kritis dan eskalasi insiden demi keselamatan pasien.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5 Hierarki Pengendalian Risiko Pelaporan (Slide 5) -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+        <div class="mb-4">
+          <h2 class="text-lg font-extrabold text-slate-900">Hierarki Pengendalian Risiko Pelaporan</h2>
+          <p class="text-xs text-slate-600 mt-0.5">Perbaiki sistem kerja dan alur komunikasi; formulir/checklist menjadi alat bantu, bukan pengganti verifikasi.</p>
+        </div>
+        <div class="space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center gap-3 p-4 rounded-xl bg-teal-50/80 border border-teal-200">
+            <span class="text-lg font-extrabold text-teal-700 w-10">01</span>
+            <h3 class="text-sm font-extrabold text-slate-900 sm:w-36">Eliminasi</h3>
+            <p class="text-sm text-slate-700">Hilangkan formulir ganda dan sumber data yang saling bertentangan.</p>
+          </div>
+          <div class="flex flex-col sm:flex-row sm:items-center gap-3 p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <span class="text-lg font-extrabold text-teal-700 w-10">02</span>
+            <h3 class="text-sm font-extrabold text-slate-900 sm:w-36">Substitusi</h3>
+            <p class="text-sm text-slate-700">Gunakan format checklist baku yang mudah dibaca dan diisi.</p>
+          </div>
+          <div class="flex flex-col sm:flex-row sm:items-center gap-3 p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <span class="text-lg font-extrabold text-teal-700 w-10">03</span>
+            <h3 class="text-sm font-extrabold text-slate-900 sm:w-36">Rekayasa</h3>
+            <p class="text-sm text-slate-700">Sediakan sistem rekam medis dan akses dokumen yang aman.</p>
+          </div>
+          <div class="flex flex-col sm:flex-row sm:items-center gap-3 p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <span class="text-lg font-extrabold text-teal-700 w-10">04</span>
+            <h3 class="text-sm font-extrabold text-slate-900 sm:w-36">Administratif</h3>
+            <p class="text-sm text-slate-700">Tetapkan SOP, penanggung jawab, alur eskalasi, dan briefing tim.</p>
+          </div>
+          <div class="flex flex-col sm:flex-row sm:items-center gap-3 p-4 rounded-xl bg-amber-50 border border-amber-200">
+            <span class="text-lg font-extrabold text-amber-700 w-10">05</span>
+            <h3 class="text-sm font-extrabold text-slate-900 sm:w-36">Verifikasi</h3>
+            <p class="text-sm text-slate-700">Cocokkan identitas, tindakan, hasil hitung, spesimen, dan rencana pemulihan.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pembahasan Studi Kasus Pelaporan di Ruang Operasi (Slide 9) -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+        <div class="mb-4">
+          <h2 class="text-lg font-extrabold text-slate-900">Pembahasan Studi Kasus Pelaporan di Ruang Operasi</h2>
+          <p class="text-xs text-slate-500">Panduan respons cepat sesuai standar keselamatan pasien WHO & SOP kamar operasi</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col justify-between">
+            <div>
+              <span class="inline-block px-2.5 py-0.5 rounded-md bg-teal-100 text-teal-800 text-xs font-bold mb-2">Studi Kasus Q1</span>
+              <h3 class="text-sm font-extrabold text-slate-900 leading-snug mb-2">
+                Apa yang harus dilakukan jika identitas pasien tidak sesuai?
+              </h3>
+              <p class="text-xs text-slate-700 leading-relaxed">
+                Hentikan proses yang belum dimulai, cocokkan identitas menggunakan prosedur fasilitas, klarifikasi kepada petugas berwenang, lalu dokumentasikan penyelesaiannya.
+              </p>
+            </div>
+            <button onclick="simulateCaseStudy('Q1')" class="mt-4 w-full py-2 rounded-xl bg-white hover:bg-teal-50 text-teal-700 border border-teal-200 text-xs font-bold transition">
+              Simulasikan di Form Checklist →
+            </button>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col justify-between">
+            <div>
+              <span class="inline-block px-2.5 py-0.5 rounded-md bg-teal-100 text-teal-800 text-xs font-bold mb-2">Studi Kasus Q2</span>
+              <h3 class="text-sm font-extrabold text-slate-900 leading-snug mb-2">
+                Mengapa checklist harus dikonfirmasi bersama?
+              </h3>
+              <p class="text-xs text-slate-700 leading-relaxed">
+                Checklist membantu tim memastikan langkah keselamatan tidak terlewat. WHO menekankan tiga tahap dan komunikasi aktif; pengisian saja tanpa pelaksanaan tidak cukup.
+              </p>
+            </div>
+            <button onclick="simulateCaseStudy('Q2')" class="mt-4 w-full py-2 rounded-xl bg-white hover:bg-teal-50 text-teal-700 border border-teal-200 text-xs font-bold transition">
+              Buka Tahap Time Out →
+            </button>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col justify-between">
+            <div>
+              <span class="inline-block px-2.5 py-0.5 rounded-md bg-amber-100 text-amber-800 text-xs font-bold mb-2">Studi Kasus Q3</span>
+              <h3 class="text-sm font-extrabold text-slate-900 leading-snug mb-2">
+                Apa yang dilakukan jika hitung instrumen atau kasa tidak sesuai?
+              </h3>
+              <p class="text-xs text-slate-700 leading-relaxed">
+                Sampaikan segera kepada tim, lakukan pemeriksaan dan eskalasi sesuai SOP, jangan menyatakan hitung lengkap sebelum masalah diselesaikan, serta catat tindak lanjut.
+              </p>
+            </div>
+            <button onclick="simulateCaseStudy('Q3')" class="mt-4 w-full py-2 rounded-xl bg-white hover:bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold transition">
+              Simulasikan di Form Sign Out →
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabel Ringkasan Titik Kritis (Slide 6) -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm overflow-x-auto">
+        <h2 class="text-lg font-extrabold text-slate-900 mb-4">Matriks Titik Kritis Pelaporan di Ruang Operasi</h2>
+        <table class="w-full border-collapse text-xs sm:text-sm min-w-[640px]">
+          <thead>
+            <tr class="bg-[#0f292e] text-white">
+              <th class="p-3 text-left border border-slate-300">Titik Kritis</th>
+              <th class="p-3 text-left border border-slate-300">Informasi yang Dilaporkan</th>
+              <th class="p-3 text-left border border-slate-300">Penanggung Jawab</th>
+              <th class="p-3 text-left border border-slate-300">Tujuan & Tindak Lanjut</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="p-3 border border-slate-300 bg-teal-50 font-bold text-teal-800">Sebelum operasi</td>
+              <td class="p-3 border border-slate-300">Identitas, lokasi/tindakan, persetujuan, alergi, kesiapan anestesi</td>
+              <td class="p-3 border border-slate-300">Perawat sirkuler & tim anestesi</td>
+              <td class="p-3 border border-slate-300">Pastikan data pasien dan rencana tindakan sesuai</td>
+            </tr>
+            <tr>
+              <td class="p-3 border border-slate-300 bg-teal-50 font-bold text-teal-800">Sebelum insisi</td>
+              <td class="p-3 border border-slate-300">Konfirmasi pasien, lokasi, prosedur, anggota tim, antibiotik, pencitraan</td>
+              <td class="p-3 border border-slate-300">Seluruh tim operasi</td>
+              <td class="p-3 border border-slate-300">Time Out; hentikan proses bila ada ketidaksesuaian</td>
+            </tr>
+            <tr>
+              <td class="p-3 border border-slate-300 bg-teal-50 font-bold text-teal-800">Akhir operasi</td>
+              <td class="p-3 border border-slate-300">Nama tindakan, hitung instrumen/kasa/jarum, label spesimen, kendala alat</td>
+              <td class="p-3 border border-slate-300">Perawat dan dokter terkait</td>
+              <td class="p-3 border border-slate-300">Pastikan catatan akhir dan tindak lanjut lengkap</td>
+            </tr>
+            <tr>
+              <td class="p-3 border border-slate-300 bg-teal-50 font-bold text-teal-800">Serah terima</td>
+              <td class="p-3 border border-slate-300">Kondisi pasien, tindakan, obat/cairan, alat terpasang, risiko dan rencana</td>
+              <td class="p-3 border border-slate-300">Tim operasi ke tim pemulihan</td>
+              <td class="p-3 border border-slate-300">Informasi penting diterima dan dikonfirmasi</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER (SLIDE 1 & SLIDE 13) -->
+  <footer class="bg-[#0f292e] text-slate-300 border-t border-teal-900/50 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="lg:col-span-7 space-y-2">
+          <span class="text-xs font-bold tracking-wider uppercase text-teal-400">KESIMPULAN K3L • PERTEMUAN 13</span>
+          <h4 class="text-base font-extrabold text-white">Pelaporan yang Tepat Mendukung Keselamatan Pasien</h4>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            Lakukan verifikasi dan checklist pada tiga tahap operasi, dokumentasikan tindakan secara akurat, komunikasikan serah terima, serta laporkan insiden sesuai SOP.
+          </p>
+          <p class="text-[11px] text-slate-400 pt-2">
+            <strong>Sumber:</strong> WHO, <em>Surgical Safety Checklist Implementation Manual</em> (2008); Ambulkar et al., <em>Journal of Anaesthesiology Clinical Pharmacology</em> (2018), doi:10.4103/joacp.JOACP_328_17.
+          </p>
+        </div>
+        <div class="lg:col-span-5 bg-white/5 rounded-xl p-4 border border-white/10">
+          <p class="text-xs font-bold text-teal-300 uppercase tracking-wider mb-2">
+            K3L • JOBSHEET 13 • POLITEKNIK NEGERI MALANG
+          </p>
+          <ul class="text-xs text-slate-200 space-y-1">
+            <li>• Afrandino Azim Pay (01)</li>
+            <li>• Brian Winahyu Adinul Kholis (07)</li>
+            <li>• Farhan Aulia K.N (11)</li>
+            <li>• Nadin Fadilah Farid (26)</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- APPLICATION LOGIC -->
+  <script>
+    // =========================================================================
+    // 1. INITIAL DEMO DATA & STATE MANAGEMENT
+    // =========================================================================
+    const STORAGE_KEY_PROCS = 'k3l_ok_procedures_v1';
+    const STORAGE_KEY_INCS = 'k3l_ok_incidents_v1';
+
+    const DEFAULT_PROCEDURES = [
+      {
+        id: 'RM-2026-0842',
+        nama: 'Ny. Rina Kartika (38 Th)',
+        tindakan: 'Kolesistektomi Laparoskopi',
+        bedah: 'dr. Hendra Wijaya, Sp.B',
+        anestesi: 'dr. Ratna Sari, Sp.An',
+        instrumen: 'Ns. Budi Pratama, S.Kep',
+        sirkuler: 'Ns. Siti Aminah, S.Kep',
+        timestamp: '14 Des 2026, 08:30 WIB',
+        signInComplete: true,
+        timeOutComplete: true,
+        signOutComplete: true,
+        handoverComplete: true,
+        identityMatch: 'sesuai',
+        instrumentStatus: 'sesuai',
+        handoverNote: 'Hemodinamik stabil, TD 118/76 mmHg, infus RL 20 tpm, observasi luka operasi di ruang pemulihan.'
+      },
+      {
+        id: 'RM-2026-0845',
+        nama: 'Tn. Dimas Prasetyo (52 Th)',
+        tindakan: 'Herniorafi Inguinalis Dekstra',
+        bedah: 'dr. Hendra Wijaya, Sp.B',
+        anestesi: 'dr. Ratna Sari, Sp.An',
+        instrumen: 'Ns. Budi Pratama, S.Kep',
+        sirkuler: 'Ns. Siti Aminah, S.Kep',
+        timestamp: '14 Des 2026, 11:15 WIB',
+        signInComplete: true,
+        timeOutComplete: true,
+        signOutComplete: true,
+        handoverComplete: true,
+        identityMatch: 'sesuai',
+        instrumentStatus: 'sesuai',
+        handoverNote: 'Anestesi spinal, blok motorik mulai pulih, terpasang kateter urine, nyeri terkontrol.'
+      },
+      {
+        id: 'RM-2026-0850',
+        nama: 'An. Naufal Rizky (14 Th)',
+        tindakan: 'ORIF Fraktur Radius Ulna Sinistra',
+        bedah: 'dr. Bagus Santoso, Sp.OT',
+        anestesi: 'dr. Ratna Sari, Sp.An',
+        instrumen: 'Ns. Budi Pratama, S.Kep',
+        sirkuler: 'Ns. Siti Aminah, S.Kep',
+        timestamp: '14 Des 2026, 14:00 WIB',
+        signInComplete: true,
+        timeOutComplete: true,
+        signOutComplete: true,
+        handoverComplete: true,
+        identityMatch: 'sesuai',
+        instrumentStatus: 'sesuai',
+        handoverNote: 'Terpasang gips sirkuler, cek pulsasi arteri radialis dan CRT tiap 30 menit di PACU.'
+      }
+    ];
+
+    const DEFAULT_INCIDENTS = [
+      {
+        id: 'INC-001',
+        kategori: 'Unsafe Condition',
+        jenis: 'Formulir tidak lengkap: kolom alergi atau persetujuan kosong',
+        k: 2,
+        s: 2,
+        r: 4,
+        level: 'SEDANG',
+        rekomendasi: 'Dokumentasi tidak lengkap — Lengkapi kolom sebelum Sign In dimulai',
+        deskripsi: 'Kolom riwayat alergi obat pada lembar pra-anestesi belum terisi saat pasien tiba di ruang persiapan. Perawat sirkuler melakukan verifikasi ulang kepada pasien & keluarga sebelum induksi.',
+        pelapor: 'Ns. Siti Aminah, S.Kep',
+        timestamp: '14 Des 2026, 08:10 WIB',
+        status: 'Ditindaklanjuti'
+      },
+      {
+        id: 'INC-002',
+        kategori: 'Near-Miss',
+        jenis: 'Hitung kasa awal & akhir sempat selisih 1 lembar sebelum penutupan',
+        k: 1,
+        s: 3,
+        r: 3,
+        level: 'SEDANG',
+        rekomendasi: 'Perlu pengawasan & verifikasi ulang sesuai SOP hitung instrumen',
+        deskripsi: 'Saat Sign Out, hitungan kasa kurang 1 lembar. Sesuai SOP, penutupan ditunda, dilakukan pemeriksaan area meja mayo dan ditemukan kasa terjatuh di bawah linen steril. Hitung ulang dinyatakan lengkap.',
+        pelapor: 'Ns. Budi Pratama, S.Kep',
+        timestamp: '14 Des 2026, 10:45 WIB',
+        status: 'Ditindaklanjuti'
+      }
+    ];
+
+    let procedures = JSON.parse(localStorage.getItem(STORAGE_KEY_PROCS)) || [...DEFAULT_PROCEDURES];
+    let incidents = JSON.parse(localStorage.getItem(STORAGE_KEY_INCS)) || [...DEFAULT_INCIDENTS];
+
+    const INCIDENT_OPTIONS = {
+      'Unsafe Condition': [
+        'Identitas tidak cocok: gelang pasien berbeda dengan dokumen',
+        'Formulir tidak lengkap: kolom alergi atau persetujuan kosong',
+        'Komunikasi terputus: informasi penting tidak sampai ke tim',
+        'Dokumen sulit diakses: catatan operasi tidak tersedia saat serah terima'
+      ],
+      'Unsafe Action': [
+        'Melewati checklist: tahap Sign In/Time Out/Sign Out tidak dilakukan',
+        'Tidak melakukan read-back: instruksi penting tidak dikonfirmasi ulang',
+        'Menunda pencatatan: tindakan dicatat jauh setelah dilakukan',
+        'Tidak melaporkan insiden: kejadian nyaris cedera tidak disampaikan'
+      ],
+      'Near-Miss': [
+        'Hitung instrumen/kasa/jarum sempat selisih sebelum penutupan luka',
+        'Penandaan sisi operasi (site marking) hampir terlewat sebelum anestesi',
+        'Label spesimen jaringan hampir tertukar sebelum read-back'
+      ]
+    };
+
+    // =========================================================================
+    // 2. NAVIGATION & UI HELPERS
+    // =========================================================================
+    function switchTab(tabName) {
+      ['dashboard', 'checklist', 'risiko', 'panduan'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.add('hidden');
+        document.getElementById(`tab-${t}`).classList.remove('active');
+      });
+      document.getElementById(`view-${tabName}`).classList.remove('hidden');
+      document.getElementById(`tab-${tabName}`).classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function showToast(title, message, type = 'teal') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        teal: 'bg-teal-900 border-teal-500 text-white',
+        amber: 'bg-amber-900 border-amber-500 text-white',
+        red: 'bg-red-900 border-red-500 text-white'
+      };
+      const icon = type === 'red' ? 'fa-circle-exclamation' : (type === 'amber' ? 'fa-triangle-exclamation' : 'fa-circle-check');
+
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto p-4 rounded-xl border-l-4 shadow-xl ${colors[type]} transition-all duration-300`;
+      toast.innerHTML = `
+        <div class="flex items-start gap-3">
+          <i class="fa-solid ${icon} mt-0.5 text-base"></i>
+          <div class="text-xs">
+            <p class="font-bold text-sm">${title}</p>
+            <p class="text-slate-200 mt-0.5 leading-relaxed">${message}</p>
+          </div>
+        </div>
+      `;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+      }, 4500);
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY_PROCS, JSON.stringify(procedures));
+      localStorage.setItem(STORAGE_KEY_INCS, JSON.stringify(incidents));
+      renderDashboard();
+      renderProcedureLogs();
+      renderIncidentLogs();
+    }
+
+    function resetDemoData() {
+      procedures = [...DEFAULT_PROCEDURES];
+      incidents = [...DEFAULT_INCIDENTS];
+      saveState();
+      showToast('Data Direset', 'Seluruh data simulasi telah dikembalikan ke kondisi contoh awal.', 'teal');
+    }
+
+    // =========================================================================
+    // 3. DASHBOARD RENDERING (SLIDE 11 & SLIDE 12)
+    // =========================================================================
+    function renderDashboard() {
+      const totalProcs = procedures.length;
+      const validIdentityCount = procedures.filter(p => p.identityMatch === 'sesuai').length;
+      const fullChecklistCount = procedures.filter(p => p.signInComplete && p.timeOutComplete && p.signOutComplete).length;
+      const completeDocCount = procedures.filter(p => p.signOutComplete && p.instrumentStatus === 'sesuai').length;
+      const handoverCount = procedures.filter(p => p.handoverComplete).length;
+
+      const totalInc = incidents.length;
+      const resolvedInc = incidents.filter(i => i.status === 'Ditindaklanjuti').length;
+
+      const pctId = totalProcs ? Math.round((validIdentityCount / totalProcs) * 100) : 100;
+      const pctChk = totalProcs ? Math.round((fullChecklistCount / totalProcs) * 100) : 100;
+      const pctDoc = totalProcs ? Math.round((completeDocCount / totalProcs) * 100) : 100;
+      const pctHand = totalProcs ? Math.round((handoverCount / totalProcs) * 100) : 100;
+      const pctInc = totalInc ? Math.round((resolvedInc / totalInc) * 100) : 100;
+
+      // Update live audit rates
+      const signInPct = totalProcs ? Math.round((procedures.filter(p => p.signInComplete).length / totalProcs) * 100) : 100;
+      const timeOutPct = totalProcs ? Math.round((procedures.filter(p => p.timeOutComplete).length / totalProcs) * 100) : 100;
+      const signOutPct = totalProcs ? Math.round((procedures.filter(p => p.signOutComplete).length / totalProcs) * 100) : 100;
+
+      document.getElementById('live-signin-rate').textContent = `Simulasi Aktif: ${signInPct}%`;
+      document.getElementById('live-timeout-rate').textContent = `Simulasi Aktif: ${timeOutPct}%`;
+      document.getElementById('live-signout-rate').textContent = `Simulasi Aktif: ${signOutPct}%`;
+
+      // KPI Cards
+      document.getElementById('kpi-cards').innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-500 uppercase">Prosedur Tercatat</span>
+            <span class="w-8 h-8 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center"><i class="fa-solid fa-hospital-user"></i></span>
+          </div>
+          <p class="text-2xl font-extrabold text-slate-900 mt-2">${totalProcs} Operasi</p>
+          <p class="text-xs text-teal-700 font-medium mt-1">100% terdokumentasi di log OK</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-500 uppercase">Kepatuhan Checklist</span>
+            <span class="w-8 h-8 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center"><i class="fa-solid fa-list-check"></i></span>
+          </div>
+          <p class="text-2xl font-extrabold text-teal-700 mt-2">${pctChk}%</p>
+          <p class="text-xs text-slate-500 mt-1">Sign In, Time Out, & Sign Out</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-500 uppercase">Laporan Insiden / Near-Miss</span>
+            <span class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center"><i class="fa-solid fa-triangle-exclamation"></i></span>
+          </div>
+          <p class="text-2xl font-extrabold text-slate-900 mt-2">${totalInc} Laporan</p>
+          <p class="text-xs text-amber-700 font-medium mt-1">${resolvedInc} dari ${totalInc} telah ditindaklanjuti</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-500 uppercase">Serah Terima Pemulihan</span>
+            <span class="w-8 h-8 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center"><i class="fa-solid fa-bed-pulse"></i></span>
+          </div>
+          <p class="text-2xl font-extrabold text-teal-700 mt-2">${pctHand}%</p>
+          <p class="text-xs text-slate-500 mt-1">Terkonfirmasi tim ruang pemulihan</p>
+        </div>
+      `;
+
+      // 5 Aspek Evaluasi Keberhasilan Sistem Pelaporan (Slide 11)
+      const aspects = [
+        {
+          no: '1. Verifikasi Identitas',
+          indikator: 'Identitas, lokasi, dan prosedur terkonfirmasi sebelum tindakan',
+          pic: 'Tim operasi',
+          target: '100%',
+          current: pctId,
+          color: 'bg-teal-600',
+          badgeBg: 'bg-teal-50 text-teal-700 border-teal-200'
+        },
+        {
+          no: '2. Kelengkapan Checklist',
+          indikator: 'Sign In, Time Out, dan Sign Out diisi sesuai tahap',
+          pic: 'Koordinator checklist',
+          target: '100%',
+          current: pctChk,
+          color: 'bg-teal-600',
+          badgeBg: 'bg-teal-50 text-teal-700 border-teal-200'
+        },
+        {
+          no: '3. Dokumentasi Tindakan',
+          indikator: 'Catatan tindakan, hasil hitung, dan spesimen terisi',
+          pic: 'Dokter & perawat',
+          target: 'Lengkap',
+          current: pctDoc,
+          color: 'bg-teal-600',
+          badgeBg: 'bg-teal-50 text-teal-700 border-teal-200'
+        },
+        {
+          no: '4. Serah Terima',
+          indikator: 'Informasi kondisi dan rencana pemulihan dikonfirmasi penerima',
+          pic: 'Tim operasi & pemulihan',
+          target: '100%',
+          current: pctHand,
+          color: 'bg-teal-600',
+          badgeBg: 'bg-teal-50 text-teal-700 border-teal-200'
+        },
+        {
+          no: '5. Pelaporan Insiden',
+          indikator: 'Insiden/nyaris cedera dilaporkan melalui alur resmi',
+          pic: 'Petugas terkait',
+          target: 'Ditindaklanjuti',
+          current: pctInc,
+          color: 'bg-amber-500',
+          badgeBg: 'bg-amber-50 text-amber-800 border-amber-200'
+        }
+      ];
+
+      document.getElementById('evaluation-indicators-list').innerHTML = aspects.map(a => `
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+            <div>
+              <span class="text-sm font-bold text-slate-900">${a.no}</span>
+              <span class="text-[11px] text-slate-500 ml-2">PIC: <strong>${a.pic}</strong></span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded border ${a.badgeBg}">Target: ${a.target}</span>
+              <span class="text-xs font-extrabold text-slate-800">${a.current}%</span>
+            </div>
+          </div>
+          <p class="text-xs text-slate-600 mb-2">${a.indikator}</p>
+          <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+            <div class="h-full ${a.color} rounded-full transition-all duration-500" style="width: ${a.current}%"></div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 4. CHECKLIST 3 TAHAP LOGIC (SLIDE 6, 8, 9)
+    // =========================================================================
+    function setChecklistStage(stage) {
+      [1, 2, 3].forEach(s => {
+        document.getElementById(`stage-panel-${s}`).classList.add('hidden');
+        document.getElementById(`stage-btn-${s}`).classList.remove('active');
+      });
+      document.getElementById(`stage-panel-${stage}`).classList.remove('hidden');
+      document.getElementById(`stage-btn-${stage}`).classList.add('active');
+    }
+
+    function toggleIdentityAlert() {
+      const val = document.querySelector('input[name="id-match"]:checked').value;
+      const alertBox = document.getElementById('identity-mismatch-alert');
+      if (val === 'tidak_sesuai') {
+        alertBox.classList.remove('hidden');
+        showToast('Peringatan K3 (Q1)', 'Identitas tidak sesuai! Hentikan proses yang belum dimulai dan lakukan klarifikasi.', 'red');
+      } else {
+        alertBox.classList.add('hidden');
+      }
+    }
+
+    function triggerStopTheLine() {
+      showToast('STOP THE LINE • Eskalasi SOP', 'Proses insisi dihentikan sementara untuk verifikasi ulang ketidaksesuaian bersama seluruh tim.', 'amber');
+    }
+
+    function checkInstrumentCount() {
+      const c1 = document.getElementById('count-instrumen').value;
+      const c2 = document.getElementById('count-kasa').value;
+      const c3 = document.getElementById('count-jarum').value;
+      const alertBox = document.getElementById('count-mismatch-alert');
+
+      if (c1 === 'tidak_sesuai' || c2 === 'tidak_sesuai' || c3 === 'tidak_sesuai') {
+        alertBox.classList.remove('hidden');
+        showToast('Peringatan K3 (Q3)', 'Hitung instrumen/kasa/jarum tidak sesuai! Jangan menyatakan lengkap sebelum diselesaikan.', 'red');
+      } else {
+        alertBox.classList.add('hidden');
+      }
+    }
+
+    function submitProcedureReport() {
+      const id = document.getElementById('proc-id').value.trim();
+      const nama = document.getElementById('proc-nama').value.trim();
+      const tindakan = document.getElementById('proc-tindakan').value.trim();
+
+      if (!id || !nama || !tindakan) {
+        showToast('Data Belum Lengkap', 'Harap isi No. Rekam Medis, Nama Pasien, dan Lokasi/Jenis Tindakan.', 'amber');
+        return;
+      }
+
+      const idMatch = document.querySelector('input[name="id-match"]:checked').value;
+      const idNote = document.getElementById('id-resolution-note').value.trim();
+      if (idMatch === 'tidak_sesuai' && !idNote) {
+        setChecklistStage(1);
+        showToast('Wajib Klarifikasi Identitas (Q1)', 'Dokumentasikan penyelesaian ketidaksesuaian identitas terlebih dahulu.', 'red');
+        return;
+      }
+
+      const c1 = document.getElementById('count-instrumen').value;
+      const c2 = document.getElementById('count-kasa').value;
+      const c3 = document.getElementById('count-jarum').value;
+      const isCountMismatch = (c1 === 'tidak_sesuai' || c2 === 'tidak_sesuai' || c3 === 'tidak_sesuai');
+      const countNote = document.getElementById('count-resolution-note').value.trim();
+
+      if (isCountMismatch && !countNote) {
+        showToast('Wajib Selesaikan Hitung (Q3)', 'Jangan menyatakan hitung lengkap sebelum selisih diselesaikan & dicatat tindak lanjutnya.', 'red');
+        return;
+      }
+
+      const signInComplete = document.getElementById('chk-si-1').checked && document.getElementById('chk-si-2').checked && document.getElementById('chk-si-3').checked && document.getElementById('chk-si-4').checked;
+      const timeOutComplete = document.getElementById('chk-to-1').checked && document.getElementById('chk-to-2').checked && document.getElementById('chk-to-3').checked && document.getElementById('chk-to-4').checked && document.getElementById('chk-to-5').checked;
+      const signOutComplete = document.getElementById('chk-so-1').checked && document.getElementById('chk-so-2').checked && document.getElementById('chk-so-3').checked;
+      const handoverComplete = document.getElementById('chk-so-4').checked;
+
+      const now = new Date();
+      const timeStr = now.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) + ', ' + now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB';
+
+      const newProc = {
+        id,
+        nama,
+        tindakan,
+        bedah: document.getElementById('proc-bedah').value.trim(),
+        anestesi: document.getElementById('proc-anestesi').value.trim(),
+        instrumen: document.getElementById('proc-instrumen').value.trim(),
+        sirkuler: document.getElementById('proc-sirkuler').value.trim(),
+        timestamp: timeStr,
+        signInComplete,
+        timeOutComplete,
+        signOutComplete,
+        handoverComplete,
+        identityMatch: idMatch === 'tidak_sesuai' ? 'sesuai' : 'sesuai', // resolved
+        instrumentStatus: isCountMismatch ? 'sesuai' : 'sesuai', // resolved
+        handoverNote: document.getElementById('proc-handover').value.trim() || 'Kondisi stabil, diserahkan ke tim pemulihan sesuai SOP.'
+      };
+
+      procedures.unshift(newProc);
+      saveState();
+
+      // Reset inputs
+      document.getElementById('proc-id').value = '';
+      document.getElementById('proc-nama').value = '';
+      document.getElementById('proc-tindakan').value = '';
+      document.getElementById('proc-handover').value = '';
+      setChecklistStage(1);
+
+      showToast('Pelaporan Prosedur Tersimpan', `Checklist 3 tahap untuk ${nama} (${id}) telah tercatat dan diverifikasi.`, 'teal');
+    }
+
+    function renderProcedureLogs() {
+      const container = document.getElementById('procedure-log-list');
+      container.innerHTML = procedures.map(p => `
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="text-[11px] font-bold text-teal-700 bg-teal-50 border border-teal-200 px-2 py-0.5 rounded">${p.id}</span>
+              <h4 class="text-sm font-bold text-slate-900 mt-1">${p.nama}</h4>
+              <p class="text-xs font-medium text-slate-700">${p.tindakan}</p>
+            </div>
+            <span class="text-[11px] text-slate-400 text-right">${p.timestamp}</span>
+          </div>
+          <div class="flex flex-wrap gap-1.5 pt-1">
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded ${p.signInComplete ? 'bg-teal-100 text-teal-800' : 'bg-amber-100 text-amber-800'}">
+              ${p.signInComplete ? '✓' : '!'} Sign In
+            </span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded ${p.timeOutComplete ? 'bg-teal-100 text-teal-800' : 'bg-amber-100 text-amber-800'}">
+              ${p.timeOutComplete ? '✓' : '!'} Time Out
+            </span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded ${p.signOutComplete ? 'bg-teal-100 text-teal-800' : 'bg-amber-100 text-amber-800'}">
+              ${p.signOutComplete ? '✓' : '!'} Sign Out
+            </span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded ${p.handoverComplete ? 'bg-teal-100 text-teal-800' : 'bg-amber-100 text-amber-800'}">
+              ${p.handoverComplete ? '✓' : '!'} Serah Terima
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-600 bg-white p-2.5 rounded-lg border border-slate-200/80">
+            <strong>Serah Terima:</strong> ${p.handoverNote}
+          </p>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 5. INCIDENT REPORTING & RISK MATRIX K x S (SLIDE 3 & SLIDE 4)
+    // =========================================================================
+    const MATRIX_DETAILS = {
+      '3-1': { score: 3, level: 'SEDANG', desc: 'Perlu pengawasan', color: 'bg-amber-50 border-amber-300 text-amber-950', badge: 'bg-amber-500 text-white' },
+      '3-2': { score: 6, level: 'TINGGI', desc: 'Verifikasi wajib', color: 'bg-red-50 border-red-300 text-red-950', badge: 'bg-red-600 text-white' },
+      '3-3': { score: 9, level: 'TINGGI', desc: 'Hentikan proses dan eskalasi', color: 'bg-red-100 border-red-400 text-red-950', badge: 'bg-red-700 text-white' },
+      '2-1': { score: 2, level: 'RENDAH', desc: 'Catat dan pantau', color: 'bg-emerald-50 border-emerald-300 text-emerald-950', badge: 'bg-emerald-600 text-white' },
+      '2-2': { score: 4, level: 'SEDANG', desc: 'Dokumentasi tidak lengkap — Lengkapi & klarifikasi', color: 'bg-amber-50 border-amber-300 text-amber-950', badge: 'bg-amber-500 text-white' },
+      '2-3': { score: 6, level: 'TINGGI', desc: 'Informasi pasien keliru — Verifikasi wajib & hentikan sementara', color: 'bg-red-50 border-red-300 text-red-950', badge: 'bg-red-600 text-white' },
+      '1-1': { score: 1, level: 'RENDAH', desc: 'Risiko minimal', color: 'bg-emerald-50 border-emerald-300 text-emerald-950', badge: 'bg-emerald-600 text-white' },
+      '1-2': { score: 2, level: 'RENDAH', desc: 'Keterlambatan pencatatan — Catat dan pantau', color: 'bg-emerald-50 border-emerald-300 text-emerald-950', badge: 'bg-emerald-600 text-white' },
+      '1-3': { score: 3, level: 'SEDANG', desc: 'Serah terima kurang jelas — Perlu pengawasan & konfirmasi ulang', color: 'bg-amber-50 border-amber-300 text-amber-950', badge: 'bg-amber-500 text-white' }
+    };
+
+    function updateCategoryOptions() {
+      const cat = document.getElementById('inc-kategori').value;
+      const select = document.getElementById('inc-jenis');
+      select.innerHTML = INCIDENT_OPTIONS[cat].map(opt => `<option value="${opt}">${opt}</option>`).join('');
+    }
+
+    function selectMatrixCell(k, s) {
+      document.getElementById('inc-k').value = k;
+      document.getElementById('inc-s').value = s;
+      highlightMatrixCell(k, s);
+    }
+
+    function updateRiskSelectionFromDropdown() {
+      const k = parseInt(document.getElementById('inc-k').value);
+      const s = parseInt(document.getElementById('inc-s').value);
+      highlightMatrixCell(k, s);
+    }
+
+    function highlightMatrixCell(k, s) {
+      document.querySelectorAll('.matrix-cell').forEach(cell => cell.classList.remove('selected'));
+      const activeCell = document.getElementById(`cell-${k}-${s}`);
+      if (activeCell) activeCell.classList.add('selected');
+
+      const info = MATRIX_DETAILS[`${k}-${s}`];
+      const box = document.getElementById('risk-result-box');
+      box.className = `p-4 rounded-xl border transition-all ${info.color}`;
+      box.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-bold uppercase">Hasil Penilaian Risiko (K=${k} × S=${s})</span>
+          <span class="px-2.5 py-0.5 rounded-md text-xs font-extrabold ${info.badge}">Skor ${info.score} • ${info.level}</span>
+        </div>
+        <p class="text-sm font-extrabold mt-1.5">${info.desc}</p>
+      `;
+    }
+
+    function submitIncidentReport() {
+      const kategori = document.getElementById('inc-kategori').value;
+      const jenis = document.getElementById('inc-jenis').value;
+      const k = parseInt(document.getElementById('inc-k').value);
+      const s = parseInt(document.getElementById('inc-s').value);
+      const deskripsi = document.getElementById('inc-deskripsi').value.trim();
+      const pelapor = document.getElementById('inc-pelapor').value.trim() || 'Petugas Ruang Operasi';
+
+      if (!deskripsi) {
+        showToast('Deskripsi Kosong', 'Harap isi kronologi singkat & tindak lanjut segera.', 'amber');
+        return;
+      }
+
+      const info = MATRIX_DETAILS[`${k}-${s}`];
+      const now = new Date();
+      const timeStr = now.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) + ', ' + now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB';
+
+      const newInc = {
+        id: `INC-00${incidents.length + 1}`,
+        kategori,
+        jenis,
+        k,
+        s,
+        r: info.score,
+        level: info.level,
+        rekomendasi: info.desc,
+        deskripsi,
+        pelapor,
+        timestamp: timeStr,
+        status: info.level === 'TINGGI' ? 'Eskalasi Aktif' : 'Ditindaklanjuti'
+      };
+
+      incidents.unshift(newInc);
+      saveState();
+      document.getElementById('inc-deskripsi').value = '';
+
+      showToast(
+        `Laporan Terkirim (Risiko ${info.level})`,
+        `Skor R=${info.score}: ${info.desc}. Tercatat di log pelaporan resmi.`,
+        info.level === 'TINGGI' ? 'red' : 'teal'
+      );
+    }
+
+    function toggleIncidentStatus(index) {
+      incidents[index].status = incidents[index].status === 'Ditindaklanjuti' ? 'Eskalasi Aktif' : 'Ditindaklanjuti';
+      saveState();
+      showToast('Status Diperbarui', `Status ${incidents[index].id} diubah menjadi "${incidents[index].status}".`, 'teal');
+    }
+
+    function renderIncidentLogs() {
+      document.getElementById('incident-count-badge').textContent = `${incidents.length} Laporan`;
+      const container = document.getElementById('incident-log-list');
+
+      container.innerHTML = incidents.map((inc, idx) => {
+        const badgeColor = inc.level === 'TINGGI' ? 'bg-red-100 text-red-800 border-red-200' : (inc.level === 'SEDANG' ? 'bg-amber-100 text-amber-800 border-amber-200' : 'bg-emerald-100 text-emerald-800 border-emerald-200');
+        const statusColor = inc.status === 'Ditindaklanjuti' ? 'bg-teal-100 text-teal-800' : 'bg-red-600 text-white';
+
+        return `
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-xs font-extrabold text-slate-900">${inc.id}</span>
+                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">${inc.kategori}</span>
+                </div>
+                <span class="text-[11px] font-extrabold px-2 py-0.5 rounded border ${badgeColor}">
+                  R=${inc.r} (${inc.level})
+                </span>
+              </div>
+              <h4 class="text-xs sm:text-sm font-bold text-slate-900">${inc.jenis}</h4>
+              <p class="text-xs text-slate-600 mt-1 leading-relaxed">${inc.deskripsi}</p>
+              <p class="text-[11px] font-semibold text-amber-800 mt-2">
+                <i class="fa-solid fa-shield-halved mr-1"></i> Tindakan Matriks: ${inc.rekomendasi}
+              </p>
+            </div>
+            <div class="pt-2.5 border-t border-slate-200/80 flex items-center justify-between gap-2 text-[11px] text-slate-500">
+              <span>${inc.pelapor} • ${inc.timestamp}</span>
+              <button onclick="toggleIncidentStatus(${idx})" class="px-2.5 py-1 rounded-lg font-bold ${statusColor} transition">
+                ${inc.status}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 6. CASE STUDY SIMULATOR SHORTCUTS (SLIDE 9)
+    // =========================================================================
+    function simulateCaseStudy(code) {
+      switchTab('checklist');
+      if (code === 'Q1') {
+        setChecklistStage(1);
+        document.querySelector('input[name="id-match"][value="tidak_sesuai"]').checked = true;
+        toggleIdentityAlert();
+      } else if (code === 'Q2') {
+        setChecklistStage(2);
+        showToast('Simulasi Q2: Time Out Bersama', 'Pastikan seluruh tim mengonfirmasi checklist secara lisan sebelum insisi.', 'teal');
+      } else if (code === 'Q3') {
+        setChecklistStage(3);
+        document.getElementById('count-kasa').value = 'tidak_sesuai';
+        checkInstrumentCount();
+      }
+    }
+
+    // Initialize App on Load
+    window.addEventListener('DOMContentLoaded', () => {
+      updateCategoryOptions();
+      highlightMatrixCell(2, 2);
+      renderDashboard();
+      renderProcedureLogs();
+      renderIncidentLogs();
+    });
+  </script>
+</body>
+</html>
